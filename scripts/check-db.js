@@ -13,8 +13,21 @@ if (process.env.SKIP_DB_CHECK) {
   process.exit(0);
 }
 
-const DATABASE_URL = process.env.DATABASE_URL || process.env.POSTGRES_PRISMA_URL;
-const DIRECT_DATABASE_URL = process.env.DIRECT_DATABASE_URL || process.env.POSTGRES_URL_NON_POOLING || DATABASE_URL;
+function ensureSSL(url) {
+  if (!url) return url;
+  try {
+    const u = new URL(url);
+    if (!u.searchParams.has('sslmode')) {
+      u.searchParams.set('sslmode', 'require');
+    }
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
+const DATABASE_URL = ensureSSL(process.env.DATABASE_URL || process.env.POSTGRES_PRISMA_URL);
+const DIRECT_DATABASE_URL = ensureSSL(process.env.DIRECT_DATABASE_URL || process.env.POSTGRES_URL_NON_POOLING || DATABASE_URL);
 
 const url = new URL(DATABASE_URL);
 
@@ -26,11 +39,11 @@ const adapter = new PrismaPg(
 const prisma = new PrismaClient({ adapter });
 
 function success(msg) {
-  console.log(chalk.greenBright(`✓ ${msg}`));
+  console.log(chalk.greenBright('✓ ' + msg));
 }
 
 function error(msg) {
-  console.log(chalk.redBright(`✗ ${msg}`));
+  console.log(chalk.redBright('✗ ' + msg));
 }
 
 async function checkEnv() {
@@ -51,7 +64,7 @@ async function checkConnection() {
 
     success('Database connection successful.');
   } catch (e) {
-    throw new Error(`Unable to connect to the database: ${e.message}`);
+    throw new Error('Unable to connect to the database: ' + e.message);
   }
 }
 
@@ -65,7 +78,7 @@ async function checkDatabaseVersion() {
 
   if (version < MIN_VERSION_NUM) {
     throw new Error(
-      `Database version is not compatible. Please upgrade to ${MIN_VERSION} or greater.`,
+      'Database version is not compatible. Please upgrade to ' + MIN_VERSION + ' or greater.',
     );
   }
 
