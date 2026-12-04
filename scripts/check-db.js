@@ -13,7 +13,10 @@ if (process.env.SKIP_DB_CHECK) {
   process.exit(0);
 }
 
-const url = new URL(process.env.DATABASE_URL);
+const DATABASE_URL = process.env.DATABASE_URL || process.env.POSTGRES_PRISMA_URL;
+const DIRECT_DATABASE_URL = process.env.DIRECT_DATABASE_URL || process.env.POSTGRES_URL_NON_POOLING || DATABASE_URL;
+
+const url = new URL(DATABASE_URL);
 
 const adapter = new PrismaPg(
   { connectionString: url.toString() },
@@ -31,7 +34,7 @@ function error(msg) {
 }
 
 async function checkEnv() {
-  if (!process.env.DATABASE_URL) {
+  if (!DATABASE_URL) {
     throw new Error('DATABASE_URL is not defined.');
   } else {
     success('DATABASE_URL is defined.');
@@ -71,10 +74,9 @@ async function checkDatabaseVersion() {
 
 async function applyMigration() {
   if (!process.env.SKIP_DB_MIGRATION) {
-    const directUrl = process.env.DIRECT_DATABASE_URL || process.env.DATABASE_URL;
     console.log(
       execSync('prisma migrate deploy', {
-        env: { ...process.env, DATABASE_URL: directUrl },
+        env: { ...process.env, DATABASE_URL: DIRECT_DATABASE_URL },
       }).toString(),
     );
 
